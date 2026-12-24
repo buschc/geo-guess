@@ -1,0 +1,160 @@
+:root {
+  --bg: #13201b;
+  --card: #1c2d26;
+  --card2: #243a31;
+  --line: #31493f;
+  --text: #f1f5ef;
+  --muted: #a6b8ad;
+  --accent: #f4c443;
+  --accent-ink: #2a2105;
+  --good: #7fd69b;
+  --bad: #ff8a7a;
+  --p0: #f4c443; --p1: #5fb8ff; --p2: #ff7aa8; --p3: #8be38f;
+  --p4: #c39bff; --p5: #ff9f43; --p6: #3ee0d0; --p7: #f2f2f2;
+  --radius: 16px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100dvh; }
+button, input { font: inherit; color: inherit; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+
+#app { max-width: 520px; margin: 0 auto; padding: calc(18px + var(--safe-t)) 16px calc(28px + var(--safe-b)); }
+h1 { font-size: 28px; line-height: 1.15; margin: 6px 0 4px; letter-spacing: -0.02em; }
+h2 { font-size: 19px; margin: 26px 0 10px; }
+h3 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.brand img { width: 28px; height: 28px; }
+.topline { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
+.card.hero { background: linear-gradient(160deg, #2b4a3d, #1c2d26 70%); }
+.stack > * + * { margin-top: 10px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+
+.btn { appearance: none; border: 1px solid var(--line); background: var(--card2); border-radius: 12px; padding: 11px 16px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.big { width: 100%; padding: 15px 18px; font-size: 18px; }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--bad); border-color: #ff8a7a66; background: transparent; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+
+label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 6px; }
+input[type=text] { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; font-size: 17px; }
+input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.error { color: var(--bad); margin-top: 10px; font-size: 15px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: var(--card2); font-size: 13px; font-weight: 600; }
+.chip.done { color: var(--good); }
+.chip.todo { color: var(--accent); }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.c0 { --pc: var(--p0); } .c1 { --pc: var(--p1); } .c2 { --pc: var(--p2); } .c3 { --pc: var(--p3); }
+.c4 { --pc: var(--p4); } .c5 { --pc: var(--p5); } .c6 { --pc: var(--p6); } .c7 { --pc: var(--p7); }
+.dot { background: var(--pc, var(--muted)); }
+
+.day { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.day:first-child { border-top: 0; }
+.day .when { font-weight: 700; }
+.day button { min-height: 38px; padding: 7px 12px; }
+
+table.board { width: 100%; border-collapse: collapse; font-size: 15px; }
+.board th { text-align: left; color: var(--muted); font-weight: 600; font-size: 13px; padding: 6px 4px; }
+.board td { padding: 9px 4px; border-top: 1px solid var(--line); vertical-align: middle; }
+.board td.num, .board th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.bars { display: flex; gap: 3px; align-items: flex-end; height: 22px; }
+.bars span { width: 8px; background: var(--pc, var(--accent)); border-radius: 2px; min-height: 2px; }
+
+.map { width: 100%; height: 260px; border-radius: 12px; overflow: hidden; background: #aad3df; }
+.leaflet-container { font: inherit; }
+.pin { width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--pc, var(--accent)); border: 2px solid #fff; box-shadow: 0 2px 6px #0007; }
+.pin.me { outline: 2px solid #000; outline-offset: -5px; }
+/* The answer: a ring with its centre exactly on the spot (the marker is anchored at its middle) */
+.goal { width: 22px; height: 22px; border-radius: 50%; background: #111; border: 4px solid #fff; box-shadow: 0 0 0 2px #111, 0 2px 6px #0008; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800; }
+.goal.n { width: 24px; height: 24px; border-width: 2px; font-size: 12px; }
+.leaflet-tooltip.pin-label { background: #000c; color: #fff; border: 0; border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 700; box-shadow: none; }
+.leaflet-tooltip.pin-label::before { display: none; }
+.map.tall { height: 340px; }
+
+.big-number { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stats div { background: var(--card2); border-radius: 12px; padding: 10px 4px; }
+.stats b { display: block; font-size: 20px; }
+.stats span { font-size: 12px; color: var(--muted); }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%); background: #000d; color: #fff; padding: 10px 16px; border-radius: 99px; font-size: 15px; z-index: 9999; max-width: 90vw; text-align: center; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 30px auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.center { text-align: center; }
+
+/* ---------- play screen ---------- */
+#play { position: fixed; inset: 0; background: #000; z-index: 100; overflow: hidden; }
+#pano { position: absolute; inset: 0; }
+#mock-pano { position: absolute; inset: 0; display: grid; place-items: center; background: repeating-linear-gradient(45deg, #2b4a3d 0 30px, #243a31 30px 60px); text-align: center; padding: 30px; }
+#mock-pano div { background: #000a; padding: 18px; border-radius: 14px; display: grid; gap: 6px; }
+.play-top { position: absolute; top: 0; left: 0; right: 0; padding: calc(10px + var(--safe-t)) 12px 8px; background: linear-gradient(#000b, #0000); pointer-events: none; z-index: 10; }
+.play-meta { display: flex; justify-content: space-between; font-weight: 700; font-size: 15px; text-shadow: 0 1px 3px #000; }
+#play-secs { font-variant-numeric: tabular-nums; min-width: 2.5em; text-align: right; }
+.timer { height: 6px; background: #fff3; border-radius: 99px; margin-top: 7px; overflow: hidden; }
+#timer-bar { height: 100%; width: 100%; background: var(--accent); border-radius: 99px; transform-origin: left; }
+.timer.low #timer-bar { background: var(--bad); }
+
+/* The guessing map: a small button in the corner, full screen once opened, so the photo's arrows stay free */
+.map-fab { position: absolute; right: 12px; bottom: calc(26px + var(--safe-b)); z-index: 20; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; height: 54px; border-radius: 99px; border: 2px solid #fff; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 16px; box-shadow: 0 4px 14px #0009; cursor: pointer; }
+.map-fab svg { width: 24px; height: 24px; }
+.map-fab.pinned { background: var(--good); }
+.map-panel { position: absolute; inset: 0; z-index: 30; background: var(--card); display: flex; flex-direction: column; padding: calc(8px + var(--safe-t)) 0 var(--safe-b); visibility: hidden; opacity: 0; transform: translateY(16px); transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s; }
+.map-panel.open { visibility: visible; opacity: 1; transform: none; transition: opacity 0.18s ease, transform 0.18s ease; }
+.map-panel-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px 8px; flex: none; }
+.map-panel-top .btn { min-height: 40px; padding: 7px 12px; }
+.map-panel .map { flex: 1; height: auto; border-radius: 0; }
+.sheet-actions { padding: 10px 12px 12px; flex: none; }
+.seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg button { appearance: none; border: 0; background: none; padding: 7px 10px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.seg button.on { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+@media (min-width: 900px) and (min-height: 560px) {
+  /* big screens: the map opens as a large panel in the corner, the photo stays visible beside it */
+  .map-panel { inset: auto auto 16px 16px; width: min(46vw, 720px); height: min(68vh, 640px); border-radius: 16px; box-shadow: 0 8px 30px #000a; padding-top: 10px; overflow: hidden; }
+}
+
+/* Compass: turns with the view, tap to face north */
+.compass { position: absolute; top: calc(52px + var(--safe-t)); right: 10px; z-index: 15; width: 58px; height: 58px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 2px 4px #0008); }
+.compass svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* Waiting for the photo: the clock only starts once it is on screen */
+.pano-wait { position: absolute; inset: 0; z-index: 12; display: grid; place-content: center; text-align: center; padding: 30px; background: var(--bg); gap: 2px; }
+.pano-wait .spinner { margin-top: 0; }
+.pano-wait .stack { margin-top: 14px; max-width: 300px; }
+
+/* Back to where the round started */
+.to-start { position: absolute; top: calc(56px + var(--safe-t)); left: 10px; z-index: 15; min-height: 40px; padding: 7px 12px; background: #000b; border-color: #fff6; color: #fff; font-size: 14px; }
+.pano-wait:not([hidden]) ~ .to-start { display: none; }
+
+/* Street View can't be shown (key refused, trial over, quota used up) */
+.sv-down { position: absolute; inset: 0; z-index: 50; display: grid; place-content: center; padding: 30px; background: var(--bg); text-align: center; }
+.sv-down .card { max-width: 380px; text-align: left; }
+
+select { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 17px; color: var(--text); }
+.seg.wide { display: flex; }
+.seg.wide button { flex: 1; padding: 10px; font-size: 16px; }
+
+/* sessions */
+button.card.session { display: block; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+button.card.session:active { transform: translateY(1px); }
+.stepper { display: flex; align-items: center; gap: 16px; }
+.stepper .btn { width: 48px; font-size: 22px; padding: 0; }
+.stepper b { font-size: 26px; min-width: 2ch; text-align: center; }
+.pano-wait:not([hidden]) ~ .map-fab, .pano-wait:not([hidden]) ~ .compass { display: none; }
+/* Keep the clock visible while the map is open (phones: the map fills the screen under the timer bar) */
+#play .play-top { z-index: 40; }
+.map-panel { padding-top: calc(54px + var(--safe-t)); }
+@media (min-width: 900px) and (min-height: 560px) { .map-panel { padding-top: 10px; } }

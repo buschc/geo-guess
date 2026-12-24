@@ -1,0 +1,14 @@
+{
+  "name": "geoguess",
+  "version": "2.0.0",
+  "description": "GeoGuess: a Google Street View guessing game for friends, on Cloudflare Workers + D1",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "private": true,
+  "type": "module"
+}

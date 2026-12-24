@@ -1,0 +1,11 @@
+// GeoGuess: one Cloudflare Worker serves the page (public/) and the game server (src/).
+// Cloudflare creates the D1 database "geoguess" by itself on the first deploy.
+// Secret to add in the dashboard (Worker → Settings → Variables and Secrets): GOOGLE_SERVER_KEY
+{
+  "name": "geoguess",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "geoguess" }],
+  "observability": { "enabled": true }
+}
