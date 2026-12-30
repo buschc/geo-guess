@@ -369,18 +369,23 @@ async function finishGuess(env, me, date, idx, startedAt, lat, lng, round, ch) {
   ).bind(now, lat, lng, km, pointsFor(km, region(ch.region).size), seconds, me.id, date, idx).run();
 }
 
-// The other players' pins for one round, but only once all of them have guessed it.
-async function othersIfAllGuessed(env, me, date, idx) {
+// The other players' pins for one round: everyone who has guessed it so far, plus who is still to guess.
+// Only ever sent to a player after their own guess for that round, so nobody sees pins before guessing.
+async function othersSoFar(env, me, date, idx) {
   const [{ results: members }, { results: guesses }] = await env.DB.batch([
-    env.DB.prepare("SELECT id FROM members WHERE group_id = ?").bind(me.group_id),
+    env.DB.prepare("SELECT id, name FROM members WHERE group_id = ? ORDER BY created_at").bind(me.group_id),
     env.DB.prepare(
       `SELECT g.member_id, g.lat, g.lng, g.distance_km, g.points, g.seconds, m.name, m.color
        FROM guesses g JOIN members m ON m.id = g.member_id
        WHERE g.group_id = ? AND g.date = ? AND g.idx = ? AND g.guessed_at IS NOT NULL`
     ).bind(me.group_id, date, idx),
   ]);
-  if (members.length < me.players || guesses.length < members.length) return null;
-  return guesses.filter((x) => x.member_id !== me.id).map(({ member_id: _id, ...x }) => x);
+  const done = new Set(guesses.map((x) => x.member_id));
+  return {
+    others: guesses.filter((x) => x.member_id !== me.id).map(({ member_id: _id, ...x }) => x),
+    pending: members.filter((m) => !done.has(m.id)).map((m) => m.name),
+    notJoined: Math.max(0, me.players - members.length),
+  };
 }
 
 async function roundResult(env, me, date, idx, round, ch) {
@@ -393,7 +398,7 @@ async function roundResult(env, me, date, idx, round, ch) {
     answer: { lat: round.lat, lng: round.lng, place: round.place, imageId: round.image_id },
     pin: row.lat == null ? null : { lat: row.lat, lng: row.lng },
     distanceKm: row.distance_km, points: row.points, seconds: row.seconds,
-    others: await othersIfAllGuessed(env, me, date, idx), // null: not everyone has guessed this round yet
+    ...(await othersSoFar(env, me, date, idx)), // others: pins so far; pending: who still has to guess
     dayDone: results.length >= ch.rounds,
     dayTotal: results.reduce((s, r) => s + r.points, 0),
   };
@@ -413,13 +418,10 @@ async function day(env, me, date) {
        WHERE g.group_id=? AND g.date=? AND g.guessed_at IS NOT NULL ORDER BY g.idx`
     ).bind(me.id, me.group_id, date),
   ]);
-  // Before the reveal: your own rounds, plus everyone's pins on rounds that all players have guessed.
-  const full = g.members.length >= me.players;
-  const allGuessed = new Set();
-  if (full) for (const r of rounds) if (guesses.filter((x) => x.idx === r.idx).length >= g.members.length) allGuessed.add(r.idx);
+  // Before the reveal: the rounds you have guessed, with everyone's pins on them so far.
   const mine = guesses.filter((x) => x.me);
-  const visible = info.revealed ? guesses : guesses.filter((x) => x.me || allGuessed.has(x.idx));
   const known = new Set(mine.map((x) => x.idx));
+  const visible = info.revealed ? guesses : guesses.filter((x) => known.has(x.idx));
   const board = {};
   for (const x of info.revealed ? guesses : mine) {
     const b = (board[x.name] ||= { name: x.name, color: x.color, total: 0, seconds: 0, rounds: [] });

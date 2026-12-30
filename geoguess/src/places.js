@@ -134,6 +134,18 @@ const WORLD_OTHER = [
   ["Florianópolis", "Brazil", -27.6, -48.55], ["Manaus", "Brazil", -3.12, -60.02],
 ];
 
+// Small countries only Western Europe needs as extra seeds
+const WEST_EXTRA = [
+  ["Vaduz", "Liechtenstein", 47.14, 9.52], ["Monaco", "Monaco", 43.74, 7.42], ["Andorra la Vella", "Andorra", 42.51, 1.52],
+  ["Florence", "Italy", 43.77, 11.26], ["Verona", "Italy", 45.44, 10.99], ["Naples", "Italy", 40.85, 14.27], ["Cagliari", "Italy", 39.22, 9.12],
+  ["Bordeaux", "France", 44.84, -0.58], ["Lille", "France", 50.63, 3.06], ["Montpellier", "France", 43.61, 3.88],
+  ["Stavanger", "Norway", 58.97, 5.73], ["Gothenburg", "Sweden", 57.71, 11.97], ["Aalborg", "Denmark", 57.05, 9.92],
+  ["Turku", "Finland", 60.45, 22.27], ["Gozo", "Malta", 36.04, 14.24],
+];
+// Western Europe: Scandinavia (with Finland and Iceland), Germany, Austria, Italy, Malta and everything west of them
+const WEST_COUNTRIES = new Set(["Iceland", "Norway", "Sweden", "Finland", "Denmark", "Germany", "Austria", "Italy", "Malta", "Switzerland",
+  "Liechtenstein", "France", "Monaco", "Belgium", "Netherlands", "Luxembourg", "United Kingdom", "Ireland", "Spain", "Portugal", "Andorra"]);
+
 // ---------- regions ----------
 // size: how far apart the farthest points of the region are, in km. Points = 5000 * e^(-10 * km / size),
 // so a miss costs more in a small region. jitter: how far (degrees) the picker strays from a seed;
@@ -145,6 +157,8 @@ export const REGIONS = {
     bounds: [[-56, -170], [72, 180]], seeds: dedupe([...EUROPE_OTHER, ...ASIA, ...USA.filter((_, i) => i % 4 === 0), ...WORLD_OTHER]) },
   europe: { name: "Europe", size: 5500, jitter: 0.25, radius: 15000, minKm: 200,
     bounds: [[34, -25], [71, 45]], seeds: dedupe([...EUROPE_OTHER, ...SWISS.filter((_, i) => i % 6 === 0), ...GERMANY.filter((_, i) => i % 4 === 0), ...AUSTRIA.filter((_, i) => i % 4 === 0)]) },
+  westeurope: { name: "Western Europe", size: 4500, jitter: 0.25, radius: 15000, minKm: 200,
+    bounds: [[35, -25], [71, 32]], seeds: dedupe([...EUROPE_OTHER, ...WEST_EXTRA, ...GERMANY.filter((_, i) => i % 8 === 0), ...AUSTRIA.filter((_, i) => i % 6 === 0), ...SWISS.filter((_, i) => i % 14 === 0)].filter((p) => WEST_COUNTRIES.has(p[1]))) },
   switzerland: { name: "Switzerland", size: 410, jitter: 0.06, radius: 3000, minKm: 20,
     bounds: [[45.8, 5.9], [47.85, 10.5]], seeds: SWISS },
   dach: { name: "Germany, Austria, Switzerland", size: 1200, jitter: 0.12, radius: 8000, minKm: 60,

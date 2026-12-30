@@ -138,6 +138,11 @@ table.board { width: 100%; border-collapse: collapse; font-size: 15px; }
 /* Back to where the round started */
 .to-start { position: absolute; top: calc(56px + var(--safe-t)); left: 10px; z-index: 15; min-height: 40px; padding: 7px 12px; background: #000b; border-color: #fff6; color: #fff; font-size: 14px; }
 .pano-wait:not([hidden]) ~ .to-start { display: none; }
+.reload-pic { position: absolute; top: calc(104px + var(--safe-t)); left: 10px; z-index: 15; min-height: 36px; padding: 5px 10px; background: #000b; border-color: #fff6; color: #fff; font-size: 13px; }
+.pano-box { position: absolute; inset: 0; }
+/* Between rounds the play screen stays laid out (just invisible), so Street View never measures a zero-size box */
+#play[hidden], #play[hidden] * { visibility: hidden !important; pointer-events: none !important; }
+#play[hidden] { display: block; }
 
 /* Street View can't be shown (key refused, trial over, quota used up) */
 .sv-down { position: absolute; inset: 0; z-index: 50; display: grid; place-content: center; padding: 30px; background: var(--bg); text-align: center; }
@@ -158,3 +163,6 @@ button.card.session:active { transform: translateY(1px); }
 #play .play-top { z-index: 40; }
 .map-panel { padding-top: calc(54px + var(--safe-t)); }
 @media (min-width: 900px) and (min-height: 560px) { .map-panel { padding-top: 10px; } }
+
+/* Map scale bar: readable on every map, label never spills out of its box */
+.leaflet-control-scale-line { box-sizing: content-box; white-space: nowrap; background: #ffffffd9; color: #111; font-size: 11px; font-weight: 600; padding: 1px 6px; }

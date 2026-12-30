@@ -134,7 +134,7 @@ function waitingText(c) {
 }
 
 // Regions as the server knows them (src/places.js); shown before any session exists.
-const REGION_LIST = [["world", "World"], ["europe", "Europe"], ["switzerland", "Switzerland"], ["dach", "Germany, Austria, Switzerland"], ["usa", "USA"], ["asia", "Asia"]];
+const REGION_LIST = [["world", "World"], ["europe", "Europe"], ["westeurope", "Western Europe"], ["switzerland", "Switzerland"], ["dach", "Germany, Austria, Switzerland"], ["usa", "USA"], ["asia", "Asia"]];
 const regionName = (id) => (REGION_LIST.find((r) => r[0] === id) || REGION_LIST[0])[1];
 const regionSelect = (sel) => `<select id="region">${REGION_LIST.map(([id, n]) => `<option value="${id}"${id === sel ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
 const roundsSeg = (sel) => `<div class="seg wide" role="group" aria-label="Rounds per game">${[3, 5, 10].map((n) => `<button type="button" data-rounds="${n}" class="${n === sel ? "on" : ""}">${n}</button>`).join("")}</div>`;
@@ -329,9 +329,10 @@ function showStreetViewDown(msg) {
 }
 
 function openRound(r) {
-  P.round = r; P.submitting = false; P.started = false;
+  P.round = r; P.submitting = false; P.started = false; P.reloads = 0;
   const play = $("#play");
   play.hidden = false;
+  requestAnimationFrame(fitViewer);
   $("#sv-down").hidden = !P.down;
   document.body.style.overflow = "hidden";
   $("#play-round").textContent = `Round ${r.idx + 1} / ${r.rounds}`;
@@ -343,6 +344,7 @@ function openRound(r) {
   if (!P.map) {
     P.map = L.map("guess-map", { worldCopyJump: true, zoomControl: false, attributionControl: true, minZoom: 1 });
     P.layer = tiles().addTo(P.map);
+    L.control.scale({ imperial: false, position: "bottomleft", maxWidth: 120 }).addTo(P.map);
     P.map.on("click", (e) => placePin(e.latlng));
   }
   P.bounds = r.bounds;
@@ -356,6 +358,7 @@ function openRound(r) {
     mockBox.hidden = false;
     $("#compass").hidden = true;
     $("#to-start").hidden = true;
+    $("#reload-pic").hidden = true;
     $("#mock-hint").textContent = r.mock ? `(The answer is near ${r.imageId.slice(5)}.)` : "(No Google browser key in config.js.)";
     beginClock();
   } else {
@@ -401,6 +404,7 @@ async function loadPhoto(r) {
   wait.hidden = false;
   $("#pano-slow").hidden = true;
   $("#to-start").hidden = true;
+  $("#reload-pic").hidden = true;
   clearTimeout(P.slowTimer);
   P.slowTimer = setTimeout(() => { if (P.round === r && !P.started) $("#pano-slow").hidden = false; }, 15000);
   P.waiting = r;
@@ -410,18 +414,7 @@ async function loadPhoto(r) {
   const pov = { heading: Math.random() * 360, pitch: 0 };
   if (!P.viewer) {
     // One viewer for the whole visit: Google bills each viewer created, not each place shown in it.
-    P.viewer = new lib.StreetViewPanorama($("#pano"), {
-      pano: r.imageId, pov, zoom: 0,
-      addressControl: false, showRoadLabels: false, linksControl: true, clickToGo: true,
-      panControl: false, zoomControl: true, zoomControlOptions: { position: google.maps.ControlPosition.LEFT_BOTTOM },
-      fullscreenControl: false, enableCloseButton: false, motionTracking: false, motionTrackingControl: false, imageDateControl: false,
-    });
-    P.viewer.addListener("position_changed", () => photoReady());
-    P.viewer.addListener("status_changed", () => {
-      const st = P.viewer.getStatus();
-      if (st !== "OK" && P.waiting && P.round === P.waiting && !P.started) $("#pano-slow").hidden = false;
-    });
-    P.viewer.addListener("pov_changed", updateCompass);
+    buildViewer(lib, r.imageId, pov);
   } else {
     P.viewer.setPano(r.imageId);
     P.viewer.setPov(pov);
@@ -430,6 +423,76 @@ async function loadPhoto(r) {
   // In case Google sends no position change (the same place again after "Try again")
   setTimeout(() => { if (P.waiting === r) photoReady(); }, 2500);
 }
+
+// Builds the Street View viewer in a fresh box inside #pano (also used by "Reload picture").
+function buildViewer(lib, pano, pov) {
+  const box = document.createElement("div");
+  box.className = "pano-box";
+  $("#pano").replaceChildren(box);
+  P.viewer = new lib.StreetViewPanorama(box, {
+    pano, pov, zoom: 0,
+    addressControl: false, showRoadLabels: false, linksControl: true, clickToGo: true,
+    panControl: false, zoomControl: true, zoomControlOptions: { position: google.maps.ControlPosition.LEFT_BOTTOM },
+    fullscreenControl: false, enableCloseButton: false, motionTracking: false, motionTrackingControl: false, imageDateControl: false,
+  });
+  P.viewer.addListener("position_changed", () => photoReady());
+  P.viewer.addListener("status_changed", () => {
+    const st = P.viewer.getStatus();
+    if (st !== "OK" && P.waiting && P.round === P.waiting && !P.started) $("#pano-slow").hidden = false;
+  });
+  P.viewer.addListener("pov_changed", updateCompass);
+}
+
+// Black or tiny picture: Google draws into a canvas sized when the viewer last measured its box.
+// If it measured while the screen was changing, the picture stays small in a corner or black.
+// So: tell it to measure again whenever the screen opens or changes size, and check that it fills the box.
+function fitViewer() {
+  if (P.viewer && window.google?.maps?.event && !$("#play").hidden) google.maps.event.trigger(P.viewer, "resize");
+}
+function pictureFills() {
+  const box = $("#pano"), canvases = [...box.querySelectorAll("canvas")];
+  if (!canvases.length) return true; // nothing to measure (Google draws without a canvas): assume fine
+  const c = canvases.reduce((a, b) => (b.clientWidth * b.clientHeight > a.clientWidth * a.clientHeight ? b : a));
+  const okSize = c.clientWidth >= box.clientWidth * 0.9 && c.clientHeight >= box.clientHeight * 0.9;
+  const okPixels = c.width >= c.clientWidth * 0.5 && c.height >= c.clientHeight * 0.5;
+  return okSize && okPixels;
+}
+// Redraws the picture without changing place, pov or clock.
+function redrawViewer() {
+  if (!P.viewer) return;
+  const pov = P.viewer.getPov(), pano = P.viewer.getPano();
+  P.viewer.setVisible(false);
+  requestAnimationFrame(() => {
+    P.viewer.setVisible(true);
+    fitViewer();
+    P.viewer.setPov({ heading: pov.heading + 0.01, pitch: pov.pitch }); // a tiny turn makes Google paint again
+    if (pano) P.viewer.setPano(pano);
+  });
+}
+function checkPicture(r) {
+  for (const ms of [300, 1200, 3000]) setTimeout(() => {
+    if (P.round !== r || $("#play").hidden || pictureFills()) return;
+    if (ms === 300) fitViewer(); else redrawViewer();
+  }, ms);
+}
+let resizeTimer = 0;
+const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { fitViewer(); P.map?.invalidateSize(); }, 150); };
+window.addEventListener("resize", onResize);
+window.addEventListener("orientationchange", onResize);
+window.visualViewport?.addEventListener("resize", onResize);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) onResize(); });
+
+// "Reload picture": first tap redraws it; a second tap in the same round builds a new viewer.
+// The clock keeps running either way.
+$("#reload-pic").onclick = async () => {
+  if (!P.viewer || !P.round) return;
+  P.reloads = (P.reloads || 0) + 1;
+  if (P.reloads === 1) { redrawViewer(); return; }
+  const lib = await loadGoogle().catch(() => null);
+  if (!lib) return;
+  const pano = P.viewer.getPano() || P.round.imageId, pov = P.viewer.getPov();
+  buildViewer(lib, pano, pov);
+};
 
 // The new place has loaded its position: wait two frames so it is painted, then start the clock.
 function photoReady() {
@@ -443,8 +506,11 @@ function photoReady() {
     clearTimeout(P.slowTimer);
     $("#compass").hidden = false;
     $("#to-start").hidden = false;
+    $("#reload-pic").hidden = false;
+    fitViewer();
     updateCompass();
     beginClock();
+    checkPicture(r);
   }, 250)));
 }
 
@@ -483,6 +549,7 @@ function showMap(open) {
   $("#sheet").classList.toggle("open", open);
   $("#map-btn").hidden = open;
   if (open) setTimeout(() => P.map?.invalidateSize(), 30);
+  else setTimeout(fitViewer, 30);
 }
 $("#map-btn").onclick = () => showMap(true);
 $("#map-close").onclick = () => showMap(false);
@@ -584,11 +651,12 @@ function showRoundResult(res, r, timeUp) {
     : res.points === 5000 ? "Spot on!" : res.points >= 4500 ? "So close!" : res.points >= 2500 ? "Nice one." : res.points >= 750 ? "Right part of the world?" : "Far off this time.";
   const others = res.others || [];
   const pins = [...(res.pin ? [{ ...res.pin, color: S.me.color, name: S.me.name, me: true }] : []), ...others.filter((o) => o.lat != null)];
-  const othersHtml = res.others
-    ? `<div class="card small"><b>Everyone has guessed this round</b>${[{ name: S.me.name, color: S.me.color, points: res.points, distance_km: res.distanceKm }, ...others]
+  const still = [...(res.pending || [])];
+  if (res.notJoined) still.push(res.notJoined === 1 ? "1 player still to join" : `${res.notJoined} players still to join`);
+  const othersHtml = `<div class="card small"><b>${still.length ? "This round so far" : "Everyone has guessed this round"}</b>${[{ name: S.me.name, color: S.me.color, points: res.points, distance_km: res.distanceKm }, ...others]
         .sort((a, b) => b.points - a.points)
-        .map((g) => `<div class="row between c${g.color}" style="padding:3px 0"><span class="row" style="gap:6px"><span class="dot"></span>${esc(g.name)}</span><span class="muted">${esc(fmtKm(g.distance_km))}</span><b>${fmtPts(g.points)}</b></div>`).join("")}</div>`
-    : `<p class="small muted">The other players' pins show here once all of them have guessed this round, otherwise when everyone has finished the game.</p>`;
+        .map((g) => `<div class="row between c${g.color}" style="padding:3px 0"><span class="row" style="gap:6px"><span class="dot"></span>${esc(g.name)}</span><span class="muted">${esc(fmtKm(g.distance_km))}</span><b>${fmtPts(g.points)}</b></div>`).join("")}
+      ${still.length ? `<p class="muted" style="margin:6px 0 0">Still to guess: ${esc(still.join(", "))}. Their pins appear in your game's results as they play.</p>` : ""}</div>`;
   app.innerHTML = `${brand}
     <div class="row between"><h1>Round ${r.idx + 1} / ${res.rounds}</h1><span class="muted">Game ${r.number}</span></div>
     <p class="muted">${esc(msg)}</p>
@@ -614,6 +682,7 @@ const goalIcon = (n) => L.divIcon({ className: "", html: `<div class="goal${n ? 
 function resultMap(el, items, opts = {}) {
   const m = L.map(el, { zoomControl: false, attributionControl: true, worldCopyJump: true });
   tiles().addTo(m);
+  L.control.scale({ imperial: false, position: "bottomleft", maxWidth: 120 }).addTo(m);
   const pts = [];
   const names = opts.names ?? new Set(items.flatMap((it) => it.pins.map((p) => p.name))).size > 1;
   for (const it of items) {
@@ -653,7 +722,7 @@ async function showDay(date, opts = {}) {
     app.innerHTML = `${head}
       <div class="card hero center"><div class="muted small">Your total</div><div class="big-number">${fmtPts(mine?.total)}</div><div class="muted small">out of ${fmtPts(maxTotal)} · ${esc(fmtSecs(mine?.seconds))}</div></div>
       <div class="card"><h3>Not everyone has played yet</h3>
-        <p class="muted">${esc(waitingText(d))}. Everyone's pins, the ranking and the next game open once ${S.group.players === 2 ? "both players are" : `all ${S.group.players} players are`} done. Rounds that everyone has already guessed show all pins now.</p>
+        <p class="muted">${esc(waitingText(d))}. Everyone's pins, the ranking and the next game open once ${S.group.players === 2 ? "both players are" : `all ${S.group.players} players are`} done. Other players' pins show up on your rounds as soon as they have played them.</p>
         <button class="btn primary" id="nudge">Nudge in the group chat</button></div>
       ${d.rounds.length ? `<h2>Your places</h2><div class="map tall" id="sum"></div>` : ""}
       ${d.rounds.map((r) => `<div class="day"><div style="flex:1"><div class="when">${r.idx + 1}. ${esc(r.place)}</div>${roundRows(r)}</div></div>`).join("")}
