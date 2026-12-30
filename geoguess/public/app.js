@@ -348,7 +348,9 @@ function openRound(r) {
     P.map.on("click", (e) => placePin(e.latlng));
   }
   P.bounds = r.bounds;
+  P.map.invalidateSize();
   fitRegion();
+  P.needFit = true;
   if (P.marker) { P.marker.remove(); P.marker = null; }
   updateGuessBtn();
 
@@ -441,6 +443,14 @@ function buildViewer(lib, pano, pov) {
     if (st !== "OK" && P.waiting && P.round === P.waiting && !P.started) $("#pano-slow").hidden = false;
   });
   P.viewer.addListener("pov_changed", updateCompass);
+  // If the browser drops the viewer's 3D drawing surface (black picture), build a fresh viewer.
+  const watch = new MutationObserver(() => {
+    for (const c of box.querySelectorAll("canvas")) if (!c.dataset.watched) {
+      c.dataset.watched = "1";
+      c.addEventListener("webglcontextlost", () => setTimeout(rebuildViewer, 300));
+    }
+  });
+  watch.observe(box, { childList: true, subtree: true });
 }
 
 // Black or tiny picture: Google draws into a canvas sized when the viewer last measured its box.
@@ -472,27 +482,36 @@ function redrawViewer() {
 function checkPicture(r) {
   for (const ms of [300, 1200, 3000]) setTimeout(() => {
     if (P.round !== r || $("#play").hidden || pictureFills()) return;
-    if (ms === 300) fitViewer(); else redrawViewer();
+    if (ms === 300) fitViewer(); else if (ms === 1200) redrawViewer(); else rebuildViewer();
   }, ms);
 }
 let resizeTimer = 0;
-const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { fitViewer(); P.map?.invalidateSize(); }, 150); };
+const onResize = () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if ($("#play").hidden) return; fitViewer(); P.map?.invalidateSize(); }, 150);
+};
 window.addEventListener("resize", onResize);
 window.addEventListener("orientationchange", onResize);
 window.visualViewport?.addEventListener("resize", onResize);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) onResize(); });
 
-// "Reload picture": first tap redraws it; a second tap in the same round builds a new viewer.
-// The clock keeps running either way.
-$("#reload-pic").onclick = async () => {
+// A fresh viewer at the same place and view: what a page reload did, without losing the clock.
+async function rebuildViewer() {
   if (!P.viewer || !P.round) return;
-  P.reloads = (P.reloads || 0) + 1;
-  if (P.reloads === 1) { redrawViewer(); return; }
   const lib = await loadGoogle().catch(() => null);
-  if (!lib) return;
+  if (!lib || !P.round) return;
   const pano = P.viewer.getPano() || P.round.imageId, pov = P.viewer.getPov();
   buildViewer(lib, pano, pov);
-};
+}
+// "Reload picture": builds a fresh viewer. The clock keeps running.
+$("#reload-pic").onclick = () => { P.reloads = (P.reloads || 0) + 1; rebuildViewer(); };
+
+// Phones can drop the 3D drawing surface when the app goes to the background, leaving it black on return.
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (P.round && P.started && !$("#play").hidden && Date.now() - hiddenAt > 3000) rebuildViewer();
+});
 
 // The new place has loaded its position: wait two frames so it is painted, then start the clock.
 function photoReady() {
@@ -548,7 +567,8 @@ $("#compass").onclick = () => {
 function showMap(open) {
   $("#sheet").classList.toggle("open", open);
   $("#map-btn").hidden = open;
-  if (open) setTimeout(() => P.map?.invalidateSize(), 30);
+  // The map is measured again each time it opens; in a new round it also starts on the whole region again.
+  if (open) setTimeout(() => { if (!P.map) return; P.map.invalidateSize(); if (P.needFit && !P.marker) fitRegion(); P.needFit = false; }, 30);
   else setTimeout(fitViewer, 30);
 }
 $("#map-btn").onclick = () => showMap(true);
@@ -775,6 +795,6 @@ async function showStandings() {
 }
 
 // for poking around in the browser console
-window.sgg = { get state() { return S; }, get sessions() { return sessions; }, api, showHome, showSessions, openSession, showStandings };
+window.sgg = { get state() { return S; }, get map() { return P.map; }, get sessions() { return sessions; }, api, showHome, showSessions, openSession, showStandings };
 
 boot();

@@ -142,7 +142,7 @@ table.board { width: 100%; border-collapse: collapse; font-size: 15px; }
 .pano-box { position: absolute; inset: 0; }
 /* Between rounds the play screen stays laid out (just invisible), so Street View never measures a zero-size box */
 #play[hidden], #play[hidden] * { visibility: hidden !important; pointer-events: none !important; }
-#play[hidden] { display: block; }
+#play[hidden] { display: block !important; } /* needs !important to beat the general [hidden] rule */
 
 /* Street View can't be shown (key refused, trial over, quota used up) */
 .sv-down { position: absolute; inset: 0; z-index: 50; display: grid; place-content: center; padding: 30px; background: var(--bg); text-align: center; }
